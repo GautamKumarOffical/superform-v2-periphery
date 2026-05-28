@@ -1,0 +1,104 @@
+# Full reference https://github.com/foundry-rs/foundry/tree/master/crates/config
+
+[profile.default]
+cache_path = "cache"
+auto_detect_solc = false
+bytecode_hash = "none"
+fuzz = { runs = 10 }
+gas_reports = ["*"]
+optimizer = true
+optimizer_runs = 200
+out = "out"
+script = "script"
+solc = "0.8.30"
+src = "src"
+test = "test"
+cbor_metadata = true
+libs = ['lib']
+ffi = true
+fs_permissions = [{ access = "read-write", path = "./" }]
+remappings = [
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+  "excessivelySafeCall/=lib/ExcessivelySafeCall/src/",
+  "modulekit/=lib/modulekit/src/",
+  "@prb/math/=lib/modulekit/node_modules/@prb/math/src/",
+  "@solady/=lib/solady/",
+  "@account-abstraction/=lib/modulekit/node_modules/account-abstraction/contracts/",
+  "@ERC4337/=lib/modulekit/node_modules/@ERC4337/",
+  "@pigeon/=lib/pigeon/src/",
+  "@surl/=lib/surl/src/",
+  "@stringutils/=lib/solidity-stringutils/src/",
+  "@pendle/=lib/pendle-core-v2-public/contracts/",
+  "@safe/=lib/safe-smart-account/contracts/",
+  "@safe7579/=lib/safe7579/src/",
+  "@nexus/=lib/nexus/contracts/",
+  "sentinellist/=lib/nexus/node_modules/sentinellist/src/",
+  "solady/=lib/nexus/node_modules/solady/src/",
+  "solarray/=lib/nexus/node_modules/solarray/src/",
+  "account-abstraction/=lib/modulekit/node_modules/@ERC4337/account-abstraction/contracts/",
+  "account-abstraction-v0.6/=lib/modulekit/node_modules/@ERC4337/account-abstraction-v0.6/contracts/",
+  "excessively-safe-call/=lib/ExcessivelySafeCall/src/",
+  "composability/=lib/nexus/node_modules/@biconomy/composability/contracts/",
+  "erc7739Validator/=lib/nexus/node_modules/erc7739-validator-base/src/",
+  "test/mock_fiattoken/=lib/evm-gateway-contracts/test/mock_fiattoken/",
+  "@rhinestone/erc4337-validation/=lib/modulekit/node_modules/@rhinestone/erc4337-validation/",
+  "erc4337-validation/=lib/modulekit/node_modules/@rhinestone/erc4337-validation/src/",
+  "forge-std/=lib/modulekit/node_modules/forge-std/src/",
+  "test/mock_fiattoken/=lib/evm-gateway-contracts/test/mock_fiattoken/",
+  "rhinestone/checknsignatures/=lib/checknsignatures/",
+  "evm-gateway/=lib/evm-gateway-contracts/src/",
+  "lib/evm-gateway-contracts:src=lib/evm-gateway-contracts/src",
+  "lib/evm-gateway-contracts:test=lib/evm-gateway-contracts/test",
+  "v4-core/=lib/v4-core/src/"
+]
+dynamic_test_linking = true
+gas_limit = "18446744073709551615"
+gas_snapshot_emit= false # Added due to tests in test_extraGas in PaymasterPoC.t.sol
+evm_version = "prague"
+
+[profile.ci-sizes]
+script = "src"
+src = "src"
+test = "src"
+
+[profile.coverage]
+script = "src"
+src = "src"
+test = "test"
+gas_limit = "18446744073709551615"
+
+[profile.coverage.lint]
+lint_on_build = false
+
+[profile.ci]
+fuzz = { runs = 10_000 }
+verbosity = 4
+
+[fmt]
+bracket_spacing = true
+int_types = "long"
+line_length = 120
+multiline_func_header = "all"
+number_underscore = "thousands"
+quote_style = "double"
+tab_width = 4
+wrap_comments = true
+
+[lint]
+lint_on_build = false
+exclude_lints = ["mixed-case-function"]
+ignore = [
+    "src/vendor/**", 
+    "src/vendor/**/*.sol",
+    "./src/vendor/**",
+    "**/vendor/**",
+    "lib/evm-gateway-contracts/**",
+    "./lib/evm-gateway-contracts/**",
+    "test/**", 
+    "test/**/*.sol",
+    "./test/**",
+    "**/test/**"
+]
+
+[etherscan]
+mainnet   = { key = "${ETHERSCANV2_API_KEY_TEST}" } 

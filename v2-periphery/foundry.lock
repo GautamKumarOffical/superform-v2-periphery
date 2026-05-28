@@ -1,0 +1,32 @@
+{
+  "lib/LayerZero-v2": {
+    "rev": "ab9b083410b9359285a5756807e1b6145d4711a7"
+  },
+  "lib/chimera": {
+    "rev": "d5cf52bc5bbf75f988f8aada23fd12d0bcf7798a"
+  },
+  "lib/devtools": {
+    "rev": "e149a722de12a8a47bf77c85895f16c3fa82d8bb"
+  },
+  "lib/erc7540-reusable-properties": {
+    "rev": "4e38cf6084ab1a9b906fe20bcbd2ae97bc3d47a5"
+  },
+  "lib/forge-std": {
+    "rev": "8bbcf6e3f8f62f419e5429a0bd89331c85c37824"
+  },
+  "lib/halmos-cheatcodes": {
+    "rev": "6da4e692c357ba6d641a2e677a28298cac9f76ab"
+  },
+  "lib/openzeppelin-contracts-upgradeable": {
+    "rev": "e725abddf1e01cf05ace496e950fc8e243cc7cab"
+  },
+  "lib/setup-helpers": {
+    "rev": "0f7abac8f096768817cc7a1d2dcdb01ee8fb278e"
+  },
+  "lib/solidity-bytes-utils": {
+    "rev": "fc502455bb2a7e26a743378df042612dd50d1eb9"
+  },
+  "lib/v2-core": {
+    "rev": "aef83110fac3ada52b46d7e615e780b678774729"
+  }
+}

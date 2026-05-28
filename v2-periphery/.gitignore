@@ -1,0 +1,34 @@
+# directories
+cache
+coverage
+node_modules
+out
+.claude
+.cursor
+
+# files
+*.env
+CLAUDE.md
+*.log
+.DS_Store
+.pnp.*
+lcov.info
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+test/utils/merkle/output/jsTreeDump_1.json
+
+# broadcasts
+!broadcast
+broadcast/*
+broadcast/*/31337/
+
+# node_modules
+lib/modulekit/node_modules
+lib/chimera
+lib/setup-helpers
+
+# Coverage files
+crytic-export
+echidna
+medusa
