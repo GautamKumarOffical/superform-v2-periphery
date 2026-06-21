@@ -1,0 +1,11 @@
+- Detected blockchain: Ethereum/EVM Solidity.
+- Detected protocol type: Superform periphery with cross-chain/OFT, SuperVault ERC4626/ERC7540, oracle, bank, and validator bonding surfaces.
+- Applied audit tricks for: math precision, decimal scaling, rounding direction, oracle unit conversion, ERC4626 share/asset conversion.
+- Scope boundaries: used v2-periphery/.audit-njiE9N/agent-1-bundle.md as the in-scope source bundle for initial scan.
+- `rg -n "^### \./|^# |^## " v2-periphery/.audit-njiE9N/agent-1-bundle.md` -> mapped bundled source sections and embedded SOP/shared rules.
+- `rg -n "mulDiv|decimals|precision|Math.Rounding|amount|shares|assets|price|oracle|bps|SafeCast"` -> identified SuperVault, SuperVaultStrategy, SuperVaultAccountingLib, SuperOracleBase, SuperGovernor, and Morpho oracle math surfaces.
+- Reviewed SuperVault deposit/mint/withdraw/redeem conversions -> no concrete extractive share/asset mismatch proven; assets claim is bounded by maxWithdraw.
+- Reviewed SuperVaultStrategy fulfillment and average withdraw price math -> rounding dust possible but claimable assets remain the hard withdrawal bound.
+- Reviewed SuperOracleBase scaling -> found pre-multiplied quote scaling and documented overflow/configuration lead.
+- Reviewed SuperGovernor gas-to-upkeep conversion with SuperformGasOracle -> concrete 1e9 undercharge because Gwei answer is consumed as wei.
+- Reviewed ValidatorBonding slash/unbond math -> proportional slash rounds against operator and did not produce a precision finding.
