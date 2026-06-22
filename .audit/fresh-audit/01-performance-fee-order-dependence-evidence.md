@@ -23,6 +23,21 @@ It also states:
 
 The specification does not state that redemption fulfillment intentionally waives unskimmed performance fees.
 
+## Official documentation intent evidence
+
+The official Superform Economics documentation states:
+
+- Performance fees are configurable by the strategist and are applied to profits above cost basis when users redeem.
+- Performance fees are taken only from realized profits.
+- Those fees are obtained periodically through the fee-skimming mechanism.
+- The high-water mark records the last PPS at which performance fees were taken.
+- Fees apply only to PPS growth above that baseline.
+- Deposits and redemptions are described as PPS-neutral.
+
+This is the missing design evidence. It means redemption is expected to remain compatible with performance-fee charging on realized gains. A redemption path that burns fee-bearing shares before the periodic skim and thereby eliminates the corresponding fee base contradicts that documented model.
+
+The official Transaction Lifecycle documentation describes redemption fulfillment as freeing assets, validating PPS/slippage, and allowing user claims. It does not describe fulfillment as a fee-waiver mechanism.
+
 ## Proven implementation behavior
 
 ### Path A — skim before redeem
@@ -94,7 +109,7 @@ This confirms the selective fee exemption and the reduction of total fees from 1
 
 ## What this proves
 
-The implementation has an undocumented order-dependent fee waiver.
+The implementation violates the documented fee model.
 
 It proves all of the following:
 
@@ -104,15 +119,15 @@ It proves all of the following:
 4. The protocol and fee recipient permanently lose the waived amount.
 5. No explicit redemption logic records or settles the disappearing fee liability.
 6. Equal users exposed to the same gain can receive different fee treatment solely from manager call ordering.
+7. Official documentation says performance fees apply to profits above cost basis when users redeem, which the current ordering-sensitive implementation fails to enforce.
 
-## What remains design-dependent
+## Final intent assessment
 
-The repository does not yet provide an explicit sentence answering whether:
+This is no longer merely design-dependent.
 
-- performance fees accrue economically once PPS exceeds HWM; or
-- managers may intentionally waive fees by fulfilling redemptions before skim.
+The official design says performance fees apply to realized profits in the redemption lifecycle and are periodically obtained through skim. Periodic collection does not imply that the underlying fee base may disappear when shares are burned. The implementation's ability to reduce or erase that fee base before skim conflicts with the documented economics.
 
-A maintainer statement or external protocol documentation resolving that question would determine final bounty classification.
+The issue should therefore be treated as a valid fee-accounting bug rather than an intended market or protocol-design choice.
 
 ## Reproduction
 
