@@ -78,6 +78,11 @@ contract PostGrowthDepositFeeDilutionPoC is Test {
 
         vault = SuperVault(vaultAddress);
         strategy = SuperVaultStrategy(payable(strategyAddress));
+
+        // Deviation thresholds use 1e18 precision, so 1e18 permits a 100% move.
+        vm.prank(manager);
+        aggregator.updateDeviationThreshold(address(strategy), 1e18);
+
         oracle = new ECDSAPPSOracle(address(governor), "SuperformOraclePPS", "1");
 
         address[] memory validators = new address[](2);
@@ -96,10 +101,9 @@ contract PostGrowthDepositFeeDilutionPoC is Test {
 
         vm.startPrank(firstUser);
         asset.approve(address(vault), type(uint256).max);
-        vault.deposit(100 ether, firstUser); // 100 shares at PPS 1
+        vault.deposit(100 ether, firstUser);
         vm.stopPrank();
 
-        // Simulate 100 assets of genuine gain belonging to the first cohort.
         asset.mint(address(strategy), 100 ether);
         _updatePPS(2 ether);
 
@@ -121,7 +125,7 @@ contract PostGrowthDepositFeeDilutionPoC is Test {
     function test_PoC_LateDepositDoublesFeeBaseWithoutAddingProfit() public {
         vm.startPrank(lateUser);
         asset.approve(address(vault), type(uint256).max);
-        uint256 lateShares = vault.deposit(200 ether, lateUser); // 100 shares at PPS 2
+        uint256 lateShares = vault.deposit(200 ether, lateUser);
         vm.stopPrank();
 
         assertEq(lateShares, 100 ether);
@@ -137,8 +141,6 @@ contract PostGrowthDepositFeeDilutionPoC is Test {
 
         uint256 totalFee = strategyBefore - asset.balanceOf(address(strategy));
 
-        // Formula uses (2 - 1) * 200 shares = 200 apparent profit, charging 20.
-        // Actual pre-deposit economic profit was only 100, so the correct fee is 10.
         assertEq(totalFee, 20 ether, "late supply is incorrectly included in historical profit");
 
         uint256 lateUserValueAfterSkim = vault.convertToAssets(vault.balanceOf(lateUser));
