@@ -134,9 +134,12 @@ contract FeeSkimBurnsPendingOracleNoncePoC is Test {
         assertEq(aggregator.getPPS(address(strategy)), postSkimPPS, "signed PPS was silently rejected");
         assertEq(oracle.noncePerStrategy(address(strategy)), nonceBefore + 1, "nonce was consumed despite rejection");
 
-        // The original validator signatures can no longer be retried because their nonce is stale.
-        vm.expectRevert();
+        // Retrying the original signatures also soft-fails because they were signed for the old nonce.
+        // The retry cannot update PPS and cannot consume another nonce.
+        uint256 nonceAfterBurn = oracle.noncePerStrategy(address(strategy));
         oracle.updatePPS(_singleUpdateArgs(address(strategy), 2.1 ether, signedTimestamp, pendingProofs));
+        assertEq(aggregator.getPPS(address(strategy)), postSkimPPS, "stale signatures unexpectedly updated PPS");
+        assertEq(oracle.noncePerStrategy(address(strategy)), nonceAfterBurn, "invalid replay consumed another nonce");
     }
 
     function test_PoC_AllPreSkimSignaturesAreChronologicallyUnusable() public {
