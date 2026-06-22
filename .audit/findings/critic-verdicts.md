@@ -21,9 +21,64 @@
 
 **Result**: Killed. Do not report as a banned-leaf bypass unless a different entry point bypasses a restriction that is supposed to apply to strategy-root leaves too.
 
+---
+
+## GATE-001: PPS Drop Locks User Shares Between Request and Fulfillment
+
+**Verdict**: FALSE POSITIVE / INTENDED SLIPPAGE PROTECTION
+
+**Kill Gate**: Gate C - intended behavior; claimed permanent lock is not reachable.
+
+**Code trace**:
+1. `SuperVault.requestRedeem()` transfers the user's shares to escrow and calls `SuperVaultStrategy.handleOperations7540(RedeemRequest, ...)`.
+2. `_handleRequestRedeem()` stores the request-time PPS in `state.averageRequestPPS`.
+3. `fulfillRedeemRequests()` reads the current PPS and passes it into `_processExactFulfillmentBatch()`.
+4. `_processExactFulfillmentBatch()` computes:
+   - `theoreticalAssets` from the current PPS; and
+   - `minAssetsOut` from the request-time average PPS and the user's current slippage setting.
+5. If PPS drops beyond the accepted slippage, `minAssetsOut > theoreticalAssets` and fulfillment correctly reverts with `BOUNDS_EXCEEDED`.
+
+**Why the claimed lock is not valid**:
+- The user can call `setRedeemSlippage()` while a request is pending. Fulfillment reads this value at fulfillment time rather than snapshotting it at request time.
+- Setting sufficient slippage restores a non-empty fulfillment range. At `10_000` BPS, `minAssetsOut` becomes zero.
+- Alternatively, the user can follow the explicit asynchronous cancellation path:
+  `cancelRedeemRequest()` → manager `fulfillCancelRedeemRequests()` → `claimCancelRedeemRequest()` → escrow returns the shares.
+- A problematic controller cannot force global batch DoS because the manager selects the controllers included in each fulfillment batch.
+
+**Result**: Killed. The proven behavior is only that request-time slippage protection prevents execution after a larger-than-approved PPS decline. There is no proven theft, permanent funds lock, permissionless griefing, or unavoidable system-wide DoS.
+
+---
+
+## GATE-002: Session Key Reactivation After Manager Reinstatement
+
+**Verdict**: KNOWN / DOCUMENTED DESIGN LIMITATION
+
+**Kill Gate**: Gate B/C - already known and explicitly documented in the live code and prior repository security reports.
+
+**Code trace**:
+1. `_grantSessionKey()` stores the granting primary manager and the current strategy generation.
+2. Session-key validity requires:
+   - non-zero and unexpired expiry;
+   - matching generation;
+   - required permission; and
+   - `aggregator.isMainManager(data.grantedByManager, strategy)`.
+3. During A → B, keys granted by A become invalid because A is no longer the main manager.
+4. Manager changes do not automatically increment `_strategyGeneration`.
+5. During B → A, an unexpired, non-revoked key granted by A becomes valid again because the same live-manager check passes.
+
+**Design evidence**:
+- `SuperVaultExecutor.sol` contains an explicit warning describing the A → B → A reactivation behavior and states that `invalidateAllSessionKeys()` must be called proactively to prevent revival.
+- `specs/security-reports/2026-03-17-session-key-manager.md` documents the same behavior as session-key resurrection.
+- `specs/security-reports/2026-04-17-super-vault-executor.md` calls it a documented design limitation requiring cross-contract changes and records the manual generation-invalidation mitigation.
+- The aggregator cannot directly use the existing `invalidateAllSessionKeys()` path during a manager change because that function validates the caller as the current primary manager.
+
+**Result**: Killed as a bounty candidate. The behavior is technically real but is expressly known, documented, and accepted under the current operational model. Only a distinct bypass of the documented mitigation or a different undocumented authorization failure should be pursued.
+
+---
+
 ## Summary
 - True positives: 0
 - Likely true: 0
-- False positives/design kills: 1
+- False positives/design kills: 2
+- Known/documented kills: 1
 - Verified H/M findings: 0
-
