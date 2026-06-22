@@ -76,8 +76,48 @@
 
 ---
 
+## GATE-003: Skim Timestamp Invalidates a Signed PPS Update and Consumes Its Nonce
+
+**Verdict**: TRUE BEHAVIOR / LOW-INFORMATIONAL / OUT-OF-SCOPE IMPACT
+
+**Kill Gate**: Gate D - working PoC confirms behavior, but no qualifying financial or prolonged liveness impact.
+
+**PoC**:
+- File: `test/audit/SkimTimestampNoncePoC.t.sol`
+- Tests:
+  - `test_PoC_SkimRejectsSameTimestampUpdateAndConsumesNonce()`
+  - `test_PoC_FreshLaterTimestampRecoversImmediately()`
+- Local result: 2 passed, 0 failed.
+
+**Verified behavior**:
+1. Validators sign a PPS update using nonce `N` and timestamp `T`.
+2. `updatePPSAfterSkim()` executes at timestamp `T` and sets `lastUpdateTimestamp = T`.
+3. The signed update passes ECDSA quorum validation but is rejected by `_forwardPPS()` because `T <= lastUpdateTimestamp`.
+4. `forwardPPS()` returns normally instead of reverting.
+5. `ECDSAPPSOracle` increments the strategy nonce to `N + 1` even though the PPS was not updated.
+6. A fresh quorum using nonce `N + 1` and a later timestamp succeeds immediately.
+
+**Timing analysis**:
+- A public submitter cannot alter the signed timestamp because it is included in the EIP-712 digest.
+- The aggregator rejects future timestamps and stale timestamps.
+- Same-block ordering is sufficient to create the collision; arbitrary timestamp manipulation is not required.
+- Deliberate triggering requires the strategy's skim path, which is manager-authorized or delegated through a session key with `SkimFee` permission.
+
+**Severity facts**:
+- No fraudulent PPS is posted.
+- No quorum or signature validation is bypassed.
+- No user funds are moved or frozen.
+- No permanent or long-duration PPS denial was demonstrated.
+- Repeated effective skims cannot indefinitely suppress all updates because another skim requires a successful intervening PPS increase above the high-water mark.
+- Recovery was demonstrated in the second test with a fresh later signature round.
+- The bounty excludes trusted curator attacks, gas griefing, and ordinary MEV/front-running without a qualifying protocol impact.
+
+**Result**: Killed as a bounty candidate. Retain as a low/informational oracle-coordination race: one signed update can be wasted and its nonce consumed, but the tested system recovers immediately with fresh signatures and no qualifying security impact.
+
+---
+
 ## Summary
-- True positives: 0
+- True behaviors with non-qualifying impact: 1
 - Likely true: 0
 - False positives/design kills: 2
 - Known/documented kills: 1
