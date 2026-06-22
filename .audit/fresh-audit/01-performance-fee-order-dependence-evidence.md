@@ -82,6 +82,16 @@ Selective path:
 
 Equivalent users exposed to the same gain receive different net outcomes solely because one redemption was processed before fee crystallisation.
 
+## Reproduction status
+
+`test/audit/SelectivePreSkimExitFeeShiftPoC.t.sol` was executed successfully with all three tests passing:
+
+- `test_Control_SkimFirstTreatsEqualUsersEqually()`
+- `test_PoC_ManagerCanExemptAliceAndLeaveBobAsOnlyRemainingFeeBase()`
+- `test_PoC_TotalFeeDependsOnlyOnCallOrdering()`
+
+This confirms the selective fee exemption and the reduction of total fees from 10 assets to 5 assets are reproducible on the current audited code.
+
 ## What this proves
 
 The implementation has an undocumented order-dependent fee waiver.
@@ -93,6 +103,7 @@ It proves all of the following:
 3. A manager can selectively exempt one cohort while leaving another cohort fee-bearing.
 4. The protocol and fee recipient permanently lose the waived amount.
 5. No explicit redemption logic records or settles the disappearing fee liability.
+6. Equal users exposed to the same gain can receive different fee treatment solely from manager call ordering.
 
 ## What remains design-dependent
 
