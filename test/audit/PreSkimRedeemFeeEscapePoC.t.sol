@@ -77,10 +77,9 @@ contract PreSkimRedeemFeeEscapePoC is Test {
         vault = SuperVault(vaultAddress);
         strategy = SuperVaultStrategy(payable(strategyAddress));
 
-        // The manager-controlled threshold permits a 100% PPS move in this test.
-        // This keeps the PoC focused on fee crystallisation rather than bypassing PPS validation.
+        // Deviation thresholds use 1e18 precision, so 1e18 permits a 100% move.
         vm.prank(manager);
-        aggregator.updateDeviationThreshold(address(strategy), 10_000);
+        aggregator.updateDeviationThreshold(address(strategy), 1e18);
 
         oracle = new ECDSAPPSOracle(address(governor), "SuperformOraclePPS", "1");
 
