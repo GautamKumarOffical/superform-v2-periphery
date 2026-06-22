@@ -146,12 +146,14 @@ contract SuperVault is Initializable, ERC20Upgradeable, ISuperVault, ReentrancyG
         if (receiver == address(0)) revert ZERO_ADDRESS();
         if (assets == 0) revert ZERO_AMOUNT();
 
-        // Forward assets from msg.sender to strategy
+        // Measure actual balance change to support fee-on-transfer tokens
+        uint256 balBefore = _asset.balanceOf(address(strategy));
         _asset.safeTransferFrom(msg.sender, address(strategy), assets);
+        uint256 actualAssets = _asset.balanceOf(address(strategy)) - balBefore;
 
         // Single executor call: strategy skims entry fee, accounts on NET, returns net shares
         // Note: handleOperations4626Deposit already validates and reverts if shares == 0
-        shares = strategy.handleOperations4626Deposit(receiver, assets);
+        shares = strategy.handleOperations4626Deposit(receiver, actualAssets);
 
         // Mint the net shares
         _mint(receiver, shares);
@@ -167,11 +169,22 @@ contract SuperVault is Initializable, ERC20Upgradeable, ISuperVault, ReentrancyG
         uint256 assetsNet;
         (assets, assetsNet) = strategy.quoteMintAssetsGross(shares);
 
-        // Forward quoted gross assets from msg.sender to strategy
+        // Measure actual balance change to support fee-on-transfer tokens
+        uint256 balBefore = _asset.balanceOf(address(strategy));
         _asset.safeTransferFrom(msg.sender, address(strategy), assets);
+        uint256 actualAssetsGross = _asset.balanceOf(address(strategy)) - balBefore;
+
+        // Recalculate net from actual gross for fee-on-transfer accuracy
+        (uint256 feeBps,) = _getManagementFeeConfig();
+        uint256 actualAssetsNet;
+        if (feeBps > 0 && feeBps < BPS_PRECISION) {
+            actualAssetsNet = Math.mulDiv(actualAssetsGross, (BPS_PRECISION - feeBps), BPS_PRECISION, Math.Rounding.Floor);
+        } else {
+            actualAssetsNet = actualAssetsGross;
+        }
 
         // Single executor call: strategy handles fees and accounts on NET
-        strategy.handleOperations4626Mint(receiver, shares, assets, assetsNet);
+        strategy.handleOperations4626Mint(receiver, shares, actualAssetsGross, actualAssetsNet);
 
         // Mint the exact shares asked
         _mint(receiver, shares);

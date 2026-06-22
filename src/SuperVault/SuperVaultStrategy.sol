@@ -359,9 +359,22 @@ contract SuperVaultStrategy is ISuperVaultStrategy, Initializable, ReentrancyGua
         // Burn shares
         ISuperVault(_vault).burnShares(vars.totalRequestedShares);
 
-        // Transfer net assets to escrow
+        // Transfer net assets to escrow, measuring actual amount for fee-on-transfer tokens
         if (vars.totalNetAssetsOut > 0) {
-            _asset.safeTransfer(ISuperVault(_vault).escrow(), vars.totalNetAssetsOut);
+            address escrowAddr = ISuperVault(_vault).escrow();
+            uint256 escrowBalBefore = _getTokenBalance(address(_asset), escrowAddr);
+            _asset.safeTransfer(escrowAddr, vars.totalNetAssetsOut);
+            uint256 actualReceived = _getTokenBalance(address(_asset), escrowAddr) - escrowBalBefore;
+
+            // If fee-on-transfer reduced the actual amount, scale per-controller amounts proportionally
+            if (actualReceived < vars.totalNetAssetsOut) {
+                for (uint256 i; i < len; ++i) {
+                    uint256 scaledAssets = vars.totalNetAssetsOut == 0 ? 0
+                        : (totalAssetsOut[i] * actualReceived) / vars.totalNetAssetsOut;
+                    SuperVaultState storage state = superVaultState[controllers[i]];
+                    state.maxWithdraw = state.maxWithdraw - totalAssetsOut[i] + scaledAssets;
+                }
+            }
         }
 
         emit RedeemRequestsFulfilled(controllers, vars.totalRequestedShares, vars.currentPPS);
