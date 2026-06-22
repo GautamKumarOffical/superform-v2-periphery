@@ -88,6 +88,10 @@ contract HwmResetFeeRecoveryPoC is Test {
         vm.warp(block.timestamp + 7 days);
         governor.executeActivePPSOracleChange();
 
+        // Oracle activation requires a seven-day warp, which makes the creation-time PPS
+        // older than the strategy's one-day expiry. Refresh it before user operations.
+        _updatePPS(1 ether);
+
         // Seed 1,000 assets and 1,000 shares at the initial 1.0 PPS.
         deal(address(asset), user, 1_000 ether);
         vm.startPrank(user);
