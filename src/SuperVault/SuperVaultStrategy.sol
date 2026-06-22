@@ -528,8 +528,10 @@ contract SuperVaultStrategy is ISuperVaultStrategy, Initializable, ReentrancyGua
         delete proposedFeeConfig;
         feeConfigEffectiveTime = 0;
 
-        // Reset HWM PPS to current PPS to avoid incorrect fee calculations with new fee structure
-        vaultHwmPps = currentPPS;
+        // Ensure HWM never decreases - use the higher of current HWM or current PPS
+        // This prevents identical or partial fee config changes from lowering the HWM
+        // during a drawdown, which would cause fees to be charged on recovery to the old HWM
+        vaultHwmPps = Math.max(vaultHwmPps, currentPPS);
 
         emit VaultFeeConfigUpdated(feeConfig.performanceFeeBps, feeConfig.managementFeeBps, feeConfig.recipient);
         emit HWMPPSUpdated(currentPPS, oldHwmPps, 0, 0);
