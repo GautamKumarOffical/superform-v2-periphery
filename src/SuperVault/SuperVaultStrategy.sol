@@ -326,6 +326,10 @@ contract SuperVaultStrategy is ISuperVaultStrategy, Initializable, ReentrancyGua
 
         _validateStrategyState(_getSuperVaultAggregator());
 
+        // Crystallize accrued performance fees before burning shares
+        // This prevents burning shares from erasing the fee base
+        _skimPerformanceFee();
+
         uint256 len = controllers.length;
         if (len == 0 || totalAssetsOut.length != len) revert INVALID_ARRAY_LENGTH();
 
@@ -384,6 +388,13 @@ contract SuperVaultStrategy is ISuperVaultStrategy, Initializable, ReentrancyGua
             revert SKIM_TIMELOCK_ACTIVE();
         }
 
+        _skimPerformanceFee();
+    }
+
+    /// @notice Internal implementation of performance fee skimming
+    /// @dev Crystallizes accrued performance fees based on PPS growth above HWM
+    /// @dev Called externally by skimPerformanceFee() and internally by fulfillRedeemRequests()
+    function _skimPerformanceFee() internal {
         IERC4626 vault = IERC4626(_vault);
         uint256 totalSupplyLocal = vault.totalSupply();
 
@@ -391,7 +402,7 @@ contract SuperVaultStrategy is ISuperVaultStrategy, Initializable, ReentrancyGua
         if (totalSupplyLocal == 0) return;
 
         // Get current PPS from aggregator
-        uint256 currentPPS = aggregator.getPPS(address(this));
+        uint256 currentPPS = _getSuperVaultAggregator().getPPS(address(this));
         if (currentPPS == 0) revert INVALID_PPS();
 
         // Get the high-water mark PPS (baseline for fee calculation)
@@ -452,7 +463,7 @@ contract SuperVaultStrategy is ISuperVaultStrategy, Initializable, ReentrancyGua
         emit HWMPPSUpdated(newPPS, currentPPS, profit, fee);
 
         // Update PPS in aggregator to reflect fee extraction
-        aggregator.updatePPSAfterSkim(newPPS, fee);
+        _getSuperVaultAggregator().updatePPSAfterSkim(newPPS, fee);
     }
 
     /*//////////////////////////////////////////////////////////////
